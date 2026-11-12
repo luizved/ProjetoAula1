@@ -1,6 +1,8 @@
 //vamo continuando ai professor 
+//vamo continuando ai professor
+
 import {
-    Entity,
+    Entity, //z
     PrimaryGeneratedColumn,
     Column,
     OneToMany,
