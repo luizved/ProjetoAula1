@@ -28,4 +28,3 @@ export default class CreateProductCategoriesSeeds {
     console.log("Seeds de categorias finalizadas!");
   }
 }
-//vamo ai 

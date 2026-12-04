@@ -3,6 +3,8 @@ import express, { Request, Response } from 'express';
 import { AppDataSource } from '../data-source';
 import { Situation } from '../entity/Situations';
 import { PaginationService } from '../services/PaginationService';
+import * as yup from 'yup';
+import { Not } from 'typeorm';
 
 const router = express.Router();
 
@@ -111,6 +113,14 @@ router.post('/Situations', async (req: Request, res: Response) => {
       namesSituation?: string;
     };
 
+    const schema = yup.object().shape({
+      namesSituation: yup.string()
+        .required('O nome da situação é obrigatório!')
+        .min(1, 'O nome da situação não pode ser vazio!'),
+    });
+
+    await schema.validate(req.body, { abortEarly: false });
+
     if (
       typeof namesSituation !== 'string' ||
       namesSituation.trim() === ''
@@ -123,6 +133,7 @@ router.post('/Situations', async (req: Request, res: Response) => {
     const nome = namesSituation.trim();
     const situationRepository = AppDataSource.getRepository(Situation);
 
+    // Verificar se já existe uma situação com o mesmo nome
     const situationExists = await situationRepository.findOne({
       where: { namesSituation: nome },
     });
@@ -131,6 +142,7 @@ router.post('/Situations', async (req: Request, res: Response) => {
       return res.status(409).json({
         mensagem: 'Já existe uma situação com esse nome!',
       });
+      return;
     }
 
     const newSituation = situationRepository.create({
@@ -146,6 +158,15 @@ router.post('/Situations', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Erro ao cadastrar situação:', error);
 
+    // Tratar erros de validação do Yup
+    if (error instanceof yup.ValidationError) {
+      return res.status(400).json({
+        mensagem: 'Erro de validação!',
+        erros: error.errors,
+      });
+    }
+
+    // Tratar nomes duplicados no banco de dados
     if (
       typeof error === 'object' &&
       error !== null &&
@@ -189,6 +210,21 @@ router.put('/Situations/:id', async (req: Request, res: Response) => {
 
     const nome = namesSituation.trim();
     const situationRepository = AppDataSource.getRepository(Situation);
+
+// Verificar se já existe uma situação com o mesmo nome
+    const situationExists = await situationRepository.findOne({
+      where: { namesSituation: nome, 
+        id: Not(id),
+       },
+    });
+
+    if (situationExists) {
+      return res.status(409).json({
+        mensagem: 'Já existe uma situação com esse nome!',
+      });
+      return;
+    }
+
 
     const situation = await situationRepository.findOneBy({ id });
 
